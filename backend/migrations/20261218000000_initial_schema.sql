@@ -32,7 +32,7 @@ CREATE TYPE IF NOT EXISTS transaction_category AS ENUM (
     'health',
     'grocery',
     'transportation',
-    'debt repayment',
+    'debt_repayment',
     
     'dining',
     'cafe',
@@ -52,7 +52,7 @@ CREATE TYPE IF NOT EXISTS transaction_category AS ENUM (
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
-CREATE TABLE budget (
+CREATE TABLE IF NOT EXISTS budget (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES auth.users(id),
     start_month DATE NOT NULL,
@@ -71,7 +71,7 @@ CREATE TABLE budget (
         )
 );
 
-CREATE TABLE split (
+CREATE TABLE IF NOT EXISTS split (
     budget_id UUID NOT NULL REFERENCES budget(id)
         ON DELETE CASCADE,
     bucket budget_bucket NOT NULL,
@@ -81,7 +81,7 @@ CREATE TABLE split (
     PRIMARY KEY (budget_id, bucket)
 );
 
-CREATE TABLE transaction_rule (
+CREATE TABLE IF NOT EXISTS transaction_rule (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES auth.users(id),
     name TEXT NOT NULL,
@@ -100,7 +100,7 @@ CREATE TABLE transaction_rule (
     )
 );
 
-CREATE TABLE financial_transaction (
+CREATE TABLE IF NOT EXISTS transaction (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES auth.users(id),
     rule_id UUID,

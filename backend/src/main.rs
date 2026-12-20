@@ -1,7 +1,15 @@
 mod transactions;
 
-use axum::{routing::get, Router};
+use axum::{
+    routing::get,
+    Router
+};
 use sqlx::{postgres::PgPoolOptions, PgPool};
+
+#[derive(Clone)]
+struct AppState {
+    db: PgPool
+}
 
 #[tokio::main]
 async fn main() {
@@ -16,9 +24,13 @@ async fn main() {
 
     println!("Database correctly initialized.");
     
+    // Initialize App State
+    let state = AppState { db: pool };
+    
     let app = Router::new()
+        .route("/", get(health))
         .nest("/transactions", transactions::router())
-        .route("/health", get(health));
+        .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(
         "127.0.0.1:3000"
@@ -28,5 +40,5 @@ async fn main() {
 }
 
 async fn health() -> &'static str {
-    "hello!!"
+    "Hello this is penny backend."
 }
