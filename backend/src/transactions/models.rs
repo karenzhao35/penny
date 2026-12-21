@@ -1,10 +1,18 @@
 use serde::{Deserialize, Serialize};
-use sqlx::Type;
+use sqlx::{Type, FromRow};
 use chrono::{DateTime, Utc, NaiveDate};
-use sqlx::FromRow;
 use uuid::Uuid;
 
 
+#[derive(Debug, Deserialize)]
+pub struct GetTransactionsRequest {
+    pub rule_id: Option<Uuid>,
+    pub r#type: Option<TransactionType>,
+    pub category: Option<TransactionCategory>,
+    pub source: Option<TransactionSource>,
+}
+
+#[derive(Debug, Serialize)]
 pub struct GetTransactionsResponse {
     pub transactions: Vec<Transaction>
 }

@@ -5,6 +5,9 @@ use axum::{
     Router
 };
 use sqlx::{postgres::PgPoolOptions, PgPool};
+use dotenvy::dotenv;
+use std::env;
+
 
 #[derive(Clone)]
 struct AppState {
@@ -13,7 +16,10 @@ struct AppState {
 
 #[tokio::main]
 async fn main() {
-    let database_url = std::env::var("DATABASE_URL").unwrap();
+    dotenv().ok();
+
+    let database_url = env::var("DATABASE_URL")
+        .expect("DATABASE_URL must be set");
 
     // Initialize database pool
     let pool = PgPoolOptions::new()
@@ -22,7 +28,7 @@ async fn main() {
         .await
         .unwrap();
 
-    println!("Database correctly initialized.");
+    println!("Database initialized.");
     
     // Initialize App State
     let state = AppState { db: pool };
