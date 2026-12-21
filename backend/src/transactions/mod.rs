@@ -13,7 +13,7 @@ use axum::{
     http::StatusCode, 
     Json
 };
-use uuid::Uuid;
+use crate::auth::AuthUser;
 use crate::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -26,7 +26,7 @@ pub fn router() -> Router<AppState> {
 #[axum::debug_handler]
 pub async fn get_transactions(
     State(state): State<AppState>,
-    Extension(user_id): Extension<Uuid>,
+    Extension(user): Extension<AuthUser>,
     Json(payload): Json<GetTransactionsRequest>,
 ) -> Result<Json<GetTransactionsResponse>, StatusCode> {
 
@@ -39,7 +39,7 @@ pub async fn get_transactions(
            AND ($5::transaction_source IS NULL OR source = $5)
          ORDER BY occurred_at DESC"
     )
-    .bind(user_id)
+    .bind(user.id)
     .bind(payload.rule_id)
     .bind(payload.r#type)
     .bind(payload.category)
@@ -56,7 +56,7 @@ pub async fn get_transactions(
 
 pub async fn create_transaction(
     State(state): State<AppState>,
-    Extension(user_id): Extension<Uuid>,
+    Extension(user): Extension<AuthUser>,
     Json(payload): Json<CreateTransactionsRequest>,
 ) -> Result<Json<Transaction>, StatusCode> {
     let transaction = sqlx::query_as::<_, Transaction>(
@@ -72,7 +72,7 @@ pub async fn create_transaction(
         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, now()))
         RETURNING *"
     )
-    .bind(user_id)
+    .bind(user.id)
     .bind(payload.name)
     .bind(payload.amount_cents)
     .bind(payload.r#type)

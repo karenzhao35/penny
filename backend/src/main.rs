@@ -7,12 +7,11 @@ use sqlx::{postgres::PgPoolOptions, PgPool};
 use dotenvy::dotenv;
 use std::env;
 
+
 #[derive(Clone)]
 struct AppState {
     db: PgPool,
-    pub http_client: reqwest::Client,
-    pub supabase_url: String,
-    pub supabase_publishable_key: String,
+    pub http_client: reqwest::Client
 }
 
 #[tokio::main]
@@ -34,11 +33,7 @@ async fn main() {
     // Initialize App State
     let state = AppState { 
         db: pool,
-        http_client: reqwest::Client::new(),
-        supabase_url: env::var("SUPABASE_URL")
-            .expect("SUPABASE_URL must be set"),
-        supabase_publishable_key: env::var("SUPABASE_PUBLISHABLE_KEY")
-            .expect("SUPABASE_PUBLISHABLE_KEY must be set"),
+        http_client: reqwest::Client::new()
     };
     
     let app = axum::Router::new()

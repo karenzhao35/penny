@@ -11,7 +11,7 @@ INSERT INTO transaction (
 )
 SELECT
     gen_random_uuid(),
-    '3762a9c0-b720-409c-a236-6910c177ec50'::uuid,
+    '64c91ab7-ba6d-4321-84d3-6f39c828e064'::uuid,
     NULL,
     name,
     amount_cents,

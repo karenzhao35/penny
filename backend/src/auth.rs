@@ -1,4 +1,5 @@
 use crate::AppState;
+use crate::env;
 use axum::{
     middleware::{Next},
     response::Response,
@@ -6,6 +7,12 @@ use axum::{
     http::{StatusCode, header}
 };
 use uuid::Uuid;
+use serde::Deserialize;
+
+#[derive(Deserialize, Clone)]
+pub struct AuthUser {
+    pub id: Uuid,
+}
 
 pub async fn middleware(
     State(state): State<AppState>,
@@ -34,11 +41,17 @@ pub async fn middleware(
 pub async fn verify_token(
     state: &AppState,
     token: &str,
-) -> Result<Uuid, StatusCode> {
+) -> Result<AuthUser, StatusCode> {
     // Send request to Supabase
+
+    let supabase_url = env::var("SUPABASE_URL")
+        .expect("SUPABASE_URL must be set");
+    let supabase_publishable_key = env::var("SUPABASE_PUBLISHABLE_KEY")
+        .expect("SUPABASE_PUBLISHABLE_KEY must be set");
+    
     let response = state.http_client
-        .get(format!("{}/auth/v1/user", state.supabase_url))
-        .header("apikey", &state.supabase_publishable_key)
+        .get(format!("{}/auth/v1/user", supabase_url))
+        .header("apikey", supabase_publishable_key)
         .bearer_auth(token)
         .send()
         .await
@@ -51,7 +64,7 @@ pub async fn verify_token(
     }
 
     let user = response
-        .json::<Uuid>()
+        .json::<AuthUser>()
         .await
         .map_err(|_| StatusCode::BAD_GATEWAY)?;
 
