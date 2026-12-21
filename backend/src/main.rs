@@ -1,17 +1,18 @@
 mod transactions;
+mod auth;
 
-use axum::{
-    routing::get,
-    Router
-};
+use reqwest;
+use axum;
 use sqlx::{postgres::PgPoolOptions, PgPool};
 use dotenvy::dotenv;
 use std::env;
 
-
 #[derive(Clone)]
 struct AppState {
-    db: PgPool
+    db: PgPool,
+    pub http_client: reqwest::Client,
+    pub supabase_url: String,
+    pub supabase_publishable_key: String,
 }
 
 #[tokio::main]
@@ -31,11 +32,24 @@ async fn main() {
     println!("Database initialized.");
     
     // Initialize App State
-    let state = AppState { db: pool };
+    let state = AppState { 
+        db: pool,
+        http_client: reqwest::Client::new(),
+        supabase_url: env::var("SUPABASE_URL")
+            .expect("SUPABASE_URL must be set"),
+        supabase_publishable_key: env::var("SUPABASE_PUBLISHABLE_KEY")
+            .expect("SUPABASE_PUBLISHABLE_KEY must be set"),
+    };
     
-    let app = Router::new()
-        .route("/", get(health))
-        .nest("/transactions", transactions::router())
+    let app = axum::Router::new()
+        .nest("/transaction", transactions::router())
+        .route_layer(
+            axum::middleware::from_fn_with_state(
+                state.clone(),
+                auth::middleware,
+            )
+        )
+        .route("/", axum::routing::get(|| async {"Hello this is penny backend."}))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(
@@ -43,8 +57,4 @@ async fn main() {
     ).await.unwrap();
 
     axum::serve(listener, app).await.unwrap();
-}
-
-async fn health() -> &'static str {
-    "Hello this is penny backend."
 }

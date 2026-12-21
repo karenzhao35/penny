@@ -1,7 +1,14 @@
 mod models;
 use models::{GetTransactionsRequest, GetTransactionsResponse, Transaction};
-use axum::{extract::State,Router, routing::get, http::StatusCode, Json};
-use uuid::uuid;
+use axum::{
+    Extension,
+    extract::State,
+    Router, 
+    routing::get, 
+    http::StatusCode, 
+    Json
+};
+use uuid::Uuid;
 use crate::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -9,9 +16,11 @@ pub fn router() -> Router<AppState> {
         .route("/", get(get_transactions).post(create_transaction))
 }
 
+// TODO: Month for budget 
 #[axum::debug_handler]
 pub async fn get_transactions(
     State(state): State<AppState>,
+    Extension(user_id): Extension<Uuid>,
     Json(payload): Json<GetTransactionsRequest>,
 ) -> Result<Json<GetTransactionsResponse>, StatusCode> {
 
@@ -24,7 +33,7 @@ pub async fn get_transactions(
            AND ($5::transaction_source IS NULL OR source = $5)
          ORDER BY occurred_at DESC"
     )
-    .bind(temp_user_id)
+    .bind(user_id)
     .bind(payload.rule_id)
     .bind(payload.r#type)
     .bind(payload.category)
