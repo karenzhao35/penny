@@ -1,5 +1,10 @@
 mod models;
-use models::{GetTransactionsRequest, GetTransactionsResponse, Transaction};
+use models::{
+    CreateTransactionsRequest,
+    GetTransactionsRequest, 
+    GetTransactionsResponse, 
+    Transaction
+};
 use axum::{
     Extension,
     extract::State,
@@ -14,6 +19,7 @@ use crate::AppState;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(get_transactions).post(create_transaction))
+        // .route("/{id}", get(get_transaction))
 }
 
 // TODO: Month for budget 
@@ -48,6 +54,37 @@ pub async fn get_transactions(
     Ok(Json(GetTransactionsResponse { transactions }))
 }
 
-pub async fn create_transaction() -> &'static str {
-    "Create a transaction"
+pub async fn create_transaction(
+    State(state): State<AppState>,
+    Extension(user_id): Extension<Uuid>,
+    Json(payload): Json<CreateTransactionsRequest>,
+) -> Result<Json<Transaction>, StatusCode> {
+    let transaction = sqlx::query_as::<_, Transaction>(
+        "INSERT INTO transaction (
+            user_id,
+            name,
+            amount_cents,
+            type,
+            category,
+            source,
+            occured_at
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, now()))
+        RETURNING *"
+    )
+    .bind(user_id)
+    .bind(payload.name)
+    .bind(payload.amount_cents)
+    .bind(payload.r#type)
+    .bind(payload.category)
+    .bind(payload.source)
+    .bind(payload.occurred_at)
+    .fetch_one(&state.db)
+    .await
+    .map_err(|err| {
+        eprintln!("Failed to insert into transactions: {err}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    Ok(Json(transaction))
 }

@@ -17,6 +17,16 @@ pub struct GetTransactionsResponse {
     pub transactions: Vec<Transaction>
 }
 
+#[derive(Debug, Deserialize)]
+pub struct CreateTransactionsRequest {
+    pub name: String,
+    pub amount_cents: i64,
+    pub r#type: TransactionType,
+    pub category: TransactionCategory,
+    pub source: TransactionSource,
+    pub occurred_at: Option<DateTime<Utc>>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct Transaction {
     pub id: Uuid,
