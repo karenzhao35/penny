@@ -7,21 +7,43 @@ use models::{
 };
 use axum::{
     Extension,
-    extract::State,
+    extract::{State, Path},
     Router, 
     routing::get, 
-    http::StatusCode, 
+    http::{StatusCode}, 
     Json
 };
+use uuid::Uuid;
 use crate::auth::AuthUser;
 use crate::AppState;
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(get_transactions).post(create_transaction))
-        // .route("/{id}", get(get_transaction))
+        .route("/{id}", get(get_transaction))
 }
 
+pub async fn get_transaction(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Transaction>, StatusCode> {
+
+    let transaction = sqlx::query_as::<_, Transaction>(
+        "SELECT * FROM transaction
+         WHERE id = $1 AND user_id = $2"
+    )
+    .bind(id)
+    .bind(user.id)
+    .fetch_one(&state.db)
+    .await
+    .map_err(|err| {
+        eprintln!("Failed to fetch transaction: {err}");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })?;
+
+    Ok(Json(transaction))
+}
 // TODO: Month for budget 
 #[axum::debug_handler]
 pub async fn get_transactions(
